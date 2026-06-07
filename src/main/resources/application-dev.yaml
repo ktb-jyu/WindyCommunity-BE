@@ -27,4 +27,4 @@ spring:
         format_sql: true
 logging:
   level:
-    root: info
+    root: debug
