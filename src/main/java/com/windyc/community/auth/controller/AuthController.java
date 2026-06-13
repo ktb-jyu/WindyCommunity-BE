@@ -4,6 +4,7 @@ import com.windyc.community.auth.dto.LoginResponse;
 import com.windyc.community.auth.dto.SignInRequest;
 import com.windyc.community.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,7 +22,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody SignInRequest request, HttpServletRequest servletRequest) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.login(request, servletRequest));
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody SignInRequest request, HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.login(request, servletRequest, servletResponse));
     }
 }

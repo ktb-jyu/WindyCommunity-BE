@@ -1,6 +1,7 @@
 package com.windyc.community.auth.service;
 
 import com.windyc.community.auth.domain.RefreshToken;
+import com.windyc.community.auth.dto.AccessTokenResponse;
 import com.windyc.community.auth.dto.LoginResponse;
 import com.windyc.community.auth.dto.SignInRequest;
 import com.windyc.community.auth.dto.TokenInfo;
@@ -11,8 +12,11 @@ import com.windyc.community.user.domain.User;
 import com.windyc.community.user.dto.UserSummary;
 import com.windyc.community.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,6 +24,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -38,18 +43,22 @@ public class AuthService {
 
     private static final String USER_AGENT_HEADER = "User-Agent";
     private static final Integer MAX_REFRESH_TOKEN_SAVED = 5;
+    private static final String REFRESH_TOKEN_COOKIE = "Refresh-Token";
 
     @Transactional
-    public LoginResponse login(SignInRequest request, HttpServletRequest servletRequest) {
+    public LoginResponse login(SignInRequest request, HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(request.email(), request.password());
         Authentication authentication = authenticate(authToken);
 
         TokenInfo tokenInfo = jwtTokenProvider.createToken(authentication);
         User user = userService.getUserByEmail(request.email());
-        issueRefreshToken(user, tokenInfo.refreshToken(), getClientIp(servletRequest), servletRequest.getHeader(USER_AGENT_HEADER), tokenInfo.refreshTokenExpires());
+        issueRefreshToken(user, tokenInfo.refreshToken(), getClientIp(servletRequest), servletRequest.getHeader(USER_AGENT_HEADER), tokenInfo.refreshTokenExpiresAt());
+
+        String refreshTokenCookie = putRefreshTokenInCookie(tokenInfo.refreshToken(), tokenInfo.refreshTokenExpiresAt()).toString();
+        servletResponse.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie);
 
         UserSummary userInfo = UserSummary.from(user);
-        return LoginResponse.of(tokenInfo, userInfo);
+        return LoginResponse.of(AccessTokenResponse.of(tokenInfo), userInfo);
     }
 
     /* 계정 상태 검증을 비밀번호 확인 전에 진행하여 예외를 반환
@@ -104,5 +113,15 @@ public class AuthService {
                 refreshTokenRepository.delete(savedTokens.get().getFirst());
             }
         }
+    }
+
+    private ResponseCookie putRefreshTokenInCookie(String token, LocalDateTime expireAt) {
+        return ResponseCookie.from(REFRESH_TOKEN_COOKIE, token)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(Duration.between(LocalDateTime.now(), expireAt).toSeconds())    // sec 단위이므로 현재 시간부터 만료일시까지 초단위 계산
+                .sameSite("Strict")
+                .build();
     }
 }

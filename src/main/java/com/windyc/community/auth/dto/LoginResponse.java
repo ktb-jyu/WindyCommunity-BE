@@ -3,10 +3,10 @@ package com.windyc.community.auth.dto;
 import com.windyc.community.user.dto.UserSummary;
 
 public record LoginResponse(
-        TokenInfo token,
+        AccessTokenResponse accessToken,
         UserSummary user
 ) {
-    public static LoginResponse of(TokenInfo token, UserSummary user) {
-        return new LoginResponse(token, user);
+    public static LoginResponse of(AccessTokenResponse accessToken, UserSummary user) {
+        return new LoginResponse(accessToken, user);
     }
 }

@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 public record TokenInfo(
         String accessToken,
         String refreshToken,
-        LocalDateTime accessTokenExpires,
-        LocalDateTime refreshTokenExpires
+        LocalDateTime accessTokenExpiresAt,
+        LocalDateTime refreshTokenExpiresAt
 ) {
 }
