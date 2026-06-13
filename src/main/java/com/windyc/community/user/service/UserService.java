@@ -9,6 +9,7 @@ import com.windyc.community.user.dto.AvailabilityResponse;
 import com.windyc.community.user.dto.EmailAvailabilityRequest;
 import com.windyc.community.user.dto.NicknameAvailabilityRequest;
 import com.windyc.community.user.dto.SignupRequest;
+import com.windyc.community.user.exception.UserErrorCode;
 import com.windyc.community.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -70,6 +71,11 @@ public class UserService {
         }
         emailCache.evict(request.getEmail());
         nicknameCache.evict(request.getNickname());
+    }
+
+    public User getUserByEmail(String email) {
+        // 로그인 처리 과정에 탈퇴 요청이 수행되면 null이 될 수도 있음
+        return userRepository.findByEmail(email).orElseThrow(() -> new BusinessException(UserErrorCode.USER_NOT_FOUND));
     }
 
     public AvailabilityResponse checkAndReserveEmail(EmailAvailabilityRequest request) {
