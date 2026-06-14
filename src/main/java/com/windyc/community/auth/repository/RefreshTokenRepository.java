@@ -18,5 +18,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Query("DELETE FROM RefreshToken rt WHERE rt.user = :user AND rt.expireAt < :now")
     int deleteExpiredTokensByUser(User user, LocalDateTime now);
 
+    Optional<RefreshToken> findByUserIdAndToken(Long userId, String token);
+
     Optional<List<RefreshToken>> findAllByUserOrderByCreatedAtAsc(User user);
 }

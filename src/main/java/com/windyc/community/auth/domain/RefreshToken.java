@@ -11,7 +11,12 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Builder
-@Table(name = "user_refresh_tokens")
+@Table(name = "user_refresh_tokens",
+        indexes = {
+                // reissueToken()에서 요청 토큰과 DB 토큰 비교 시 Full Scan으로 인한 성능 저하 방지
+                // 토큰 문자열이 길어서 탐색이 오래 걸릴 수 있기 때문에 userId 조회를 우선
+                @Index(name = "idx_user_id_token", columnList = "user_id, token")
+        })
 @Entity
 public class RefreshToken extends CreatedOnlyEntity {
 
@@ -33,4 +38,11 @@ public class RefreshToken extends CreatedOnlyEntity {
 
     @Column(nullable = false)
     private LocalDateTime expireAt;
+
+    public void rotate(String newToken, String userAgent, String ipAddress, LocalDateTime newExpireAt) {
+        this.token = newToken;
+        this.userAgent = userAgent;
+        this.ipAddress = ipAddress;
+        this.expireAt = newExpireAt;
+    }
 }

@@ -1,10 +1,7 @@
 package com.windyc.community.auth.service;
 
 import com.windyc.community.auth.domain.RefreshToken;
-import com.windyc.community.auth.dto.AccessTokenResponse;
-import com.windyc.community.auth.dto.LoginResponse;
-import com.windyc.community.auth.dto.SignInRequest;
-import com.windyc.community.auth.dto.TokenInfo;
+import com.windyc.community.auth.dto.*;
 import com.windyc.community.auth.jwt.JwtTokenProvider;
 import com.windyc.community.auth.repository.RefreshTokenRepository;
 import com.windyc.community.common.exception.BusinessException;
@@ -27,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static com.windyc.community.auth.exception.AuthErrorCode.FAILED_AUTHENTICATION;
@@ -43,14 +41,25 @@ public class AuthService {
 
     private static final String USER_AGENT_HEADER = "User-Agent";
     private static final Integer MAX_REFRESH_TOKEN_SAVED = 5;
-    private static final String REFRESH_TOKEN_COOKIE = "Refresh-Token";
+    public static final String REFRESH_TOKEN_COOKIE = "Refresh-Token";
 
     @Transactional
     public LoginResponse login(SignInRequest request, HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(request.email(), request.password());
         Authentication authentication = authenticate(authToken);
 
-        TokenInfo tokenInfo = jwtTokenProvider.createToken(authentication);
+        /* 토큰 생성시 필요한 정보를 UserDetails에서 꺼내야 할까, 부가 정보 제공을 위한 userService.getuserByEmail()에서 가져온 User 객체에서 꺼내야 할까?
+         * User: API의 핵심이 아닌, 부가 정보다. 나중에 사용자 정보를 제공하지 않도록 변경하는 등 응답 방식이 바뀐다면 User 객체를 추가적으로 조회하지 않을 수 있다.
+         * UserDetails: User에 비해 코드 길이가 길어서 가독성이 낮고, 추가적인 객체 생성이 필요하다.
+         * => 둘 다 동일한 결과물을 반환하지만, 변동 여지가 있는 부가 정보에 의존하지 않는 게 나을 것 같다.
+         */
+        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+        TokenInfo tokenInfo = jwtTokenProvider.createToken(
+                Objects.requireNonNull(userDetails).getUserId(),
+                userDetails.getEmail(),
+                userDetails.getAuthorities().iterator().next().getAuthority()
+        );
+
         User user = userService.getUserByEmail(request.email());
         issueRefreshToken(user, tokenInfo.refreshToken(), getClientIp(servletRequest), servletRequest.getHeader(USER_AGENT_HEADER), tokenInfo.refreshTokenExpiresAt());
 
@@ -59,6 +68,29 @@ public class AuthService {
 
         UserSummary userInfo = UserSummary.from(user);
         return LoginResponse.of(AccessTokenResponse.of(tokenInfo), userInfo);
+    }
+
+    @Transactional
+    public AccessTokenResponse reissueToken(String requestToken, HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+        // refresh token 클레임에서 사용자 id 추출
+        Long userId = jwtTokenProvider.extractUserId(requestToken);
+
+        // DB에서 제거(만료 또는 최대 개수 초과)되었거나 존재하지 않는 토큰이면 예외 반환
+        RefreshToken oldRefreshToken = refreshTokenRepository.findByUserIdAndToken(userId, requestToken)
+                // 보안과 직결된 부분이기 때문에 구체적인 에러 코드를 반환하여 힌트를 제공하는 것보다 추상적으로 실패만 알려서 다시 로그인하도록 하는 게 낫다.
+                .orElseThrow(() -> new BusinessException(FAILED_AUTHENTICATION));
+
+        User user = oldRefreshToken.getUser();
+        TokenInfo newToken = jwtTokenProvider.createToken(user.getId(), user.getEmail(), user.getRole().name());
+
+        oldRefreshToken.rotate(newToken.refreshToken(),
+                servletRequest.getHeader(USER_AGENT_HEADER),
+                getClientIp(servletRequest),
+                newToken.refreshTokenExpiresAt());
+
+        String refreshTokenCookie = putRefreshTokenInCookie(newToken.refreshToken(), newToken.refreshTokenExpiresAt()).toString();
+        servletResponse.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie);
+        return AccessTokenResponse.of(newToken);
     }
 
     /* 계정 상태 검증을 비밀번호 확인 전에 진행하여 예외를 반환
