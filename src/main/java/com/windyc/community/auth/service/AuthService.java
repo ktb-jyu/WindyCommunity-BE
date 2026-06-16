@@ -55,7 +55,7 @@ public class AuthService {
          */
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
         TokenInfo tokenInfo = jwtTokenProvider.createToken(
-                Objects.requireNonNull(userDetails).getUserId(),
+                Objects.requireNonNull(userDetails).getId(),
                 userDetails.getEmail(),
                 userDetails.getAuthorities().iterator().next().getAuthority()
         );
@@ -137,7 +137,7 @@ public class AuthService {
      * Device ID 도입: 클라이언트(기기)에서 ID를 생성 및 저장하여 device_id 컬럼으로 비교할 수 있으나, 클라이언트가 구현되어 있지 않으므로 우선 최대 개수만 비교
      */
     private void checkAndDeleteSavedTokens(User user) {
-        Optional<List<RefreshToken>> savedTokens = refreshTokenRepository.findAllByUserOrderByCreatedAtAsc(user);
+        Optional<List<RefreshToken>> savedTokens = refreshTokenRepository.findAllByUserOrderByUpdatedAtAsc(user);
         if (savedTokens.isPresent() && MAX_REFRESH_TOKEN_SAVED <= savedTokens.get().size()) {
             int deletedCount = refreshTokenRepository.deleteExpiredTokensByUser(user, LocalDateTime.now());
 

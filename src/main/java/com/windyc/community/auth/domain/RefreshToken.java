@@ -1,6 +1,6 @@
 package com.windyc.community.auth.domain;
 
-import com.windyc.community.common.entity.CreatedOnlyEntity;
+import com.windyc.community.common.entity.BaseTimeEntity;
 import com.windyc.community.user.domain.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_user_id_token", columnList = "user_id, token")
         })
 @Entity
-public class RefreshToken extends CreatedOnlyEntity {
+public class RefreshToken extends BaseTimeEntity {
 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id

@@ -3,7 +3,6 @@ package com.windyc.community.auth.dto;
 import com.windyc.community.user.domain.Role;
 import com.windyc.community.user.domain.User;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;
@@ -15,13 +14,13 @@ import java.util.Collections;
 
 @Getter
 public class CustomUserDetails implements UserDetails, CredentialsContainer {
-    private final Long userId;
+    private final Long id;
     private final String email;
     private String password;
     private final Role role;
 
     public CustomUserDetails(User user) {
-        userId = user.getId();
+        id = user.getId();
         email = user.getEmail();
         password = user.getPassword();
         role = user.getRole();
