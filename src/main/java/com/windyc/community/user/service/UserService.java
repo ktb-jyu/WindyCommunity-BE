@@ -78,6 +78,10 @@ public class UserService {
         return userRepository.findByEmail(email).orElseThrow(() -> new BusinessException(UserErrorCode.USER_NOT_FOUND));
     }
 
+    public User getUserById(Long id) {
+        return userRepository.findById(id).orElseThrow(() -> new BusinessException(UserErrorCode.USER_NOT_FOUND));
+    }
+
     public AvailabilityResponse checkAndReserveEmail(EmailAvailabilityRequest request) {
         String email = request.getEmail();
 
