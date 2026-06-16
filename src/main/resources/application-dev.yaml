@@ -10,7 +10,9 @@ spring:
   config:
     activate:
       on-profile: dev
-    import: optional:file:.env.dev[.properties]
+    import:
+      - optional:file:.env.dev[.properties]
+      - optional:classpath:securityAuthRequest.properties
 
   datasource:
     url: ${SPRING_DATASOURCE_URL}

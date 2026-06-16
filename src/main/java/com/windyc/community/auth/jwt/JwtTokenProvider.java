@@ -58,6 +58,21 @@ public class JwtTokenProvider {
         }
     }
 
+    public String extractRole(String token){
+        try {
+            return Jwts.parser().verifyWith(key).build()
+                    .parseSignedClaims(token)
+                    .getPayload()
+                    .get("auth", String.class);
+        } catch (ExpiredJwtException e) {
+            log.debug("Expired JWT Token");
+            throw new BusinessException(EXPIRED_AUTHENTICATION);
+        } catch (Exception e) {
+            log.debug("Invalid JWT Token");
+            throw new BusinessException(FAILED_AUTHENTICATION);
+        }
+    }
+
     private String buildAccessToken(String subject, Long userId, String authorities, Date expires) {
         return Jwts.builder()
                 .subject(subject)

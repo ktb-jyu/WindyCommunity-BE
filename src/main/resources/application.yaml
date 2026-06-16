@@ -8,7 +8,9 @@ spring:
     name: windy-community
 
   config:
-    import: optional:file:.env[.properties]
+    import:
+      - optional:file:.env.dev[.properties]
+      - optional:classpath:securityAuthRequest.properties
 
   datasource:
     url: ${SPRING_DATASOURCE_URL}
