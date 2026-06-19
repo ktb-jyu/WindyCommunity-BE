@@ -1,11 +1,9 @@
 package com.windyc.community.common.config;
 
 import com.windyc.community.auth.jwt.JwtAuthenticationFilter;
-import com.windyc.community.auth.jwt.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -22,8 +20,8 @@ import static com.windyc.community.user.domain.Role.ADMIN;
 @Configuration
 public class SecurityConfig {
 
-    private final JwtTokenProvider jwtTokenProvider;
     private final SecurityProperties securityProperties;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -42,20 +40,21 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
-                    SecurityProperties.PermitAll permitAll = securityProperties.getPermitAll();
-                    permitAll.getGet().forEach(request -> auth.requestMatchers(HttpMethod.GET, request).permitAll());
-                    permitAll.getPost().forEach(request -> auth.requestMatchers(HttpMethod.POST, request).permitAll());
-                    permitAll.getPut().forEach(request -> auth.requestMatchers(HttpMethod.PUT, request).permitAll());
-                    permitAll.getDelete().forEach(request -> auth.requestMatchers(HttpMethod.DELETE, request).permitAll());
+                    // 회원/비회원 전용 서비스 로직 분기 가능
+                    securityProperties.getPermitAll().forEach((method, url) ->
+                            auth.requestMatchers(method, url).permitAll());
 
-                    SecurityProperties.HasRole.Admin admin = securityProperties.getHasRole().getAdmin();
-                    admin.getGet().forEach(request -> auth.requestMatchers(HttpMethod.GET, request).hasRole(ADMIN.name()));
-                    admin.getPost().forEach(request -> auth.requestMatchers(HttpMethod.POST, request).hasRole(ADMIN.name()));
-                    admin.getPut().forEach(request -> auth.requestMatchers(HttpMethod.PUT, request).hasRole(ADMIN.name()));
-                    admin.getDelete().forEach(request -> auth.requestMatchers(HttpMethod.DELETE, request).hasRole(ADMIN.name()));
+                    // 필터를 스킵하여 회원 인증을 하지 않음
+                    securityProperties.getShouldNotFilter().forEach((method, url) ->
+                            auth.requestMatchers(method, url).permitAll());
+
+                    // 특정 권한을 가진 회원 전용
+                    securityProperties.getHasRole().getAdmin().forEach((method, url) ->
+                            auth.requestMatchers(method, url).hasRole(ADMIN.name()));
+
                     auth.anyRequest().authenticated();
                 })
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
