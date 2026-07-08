@@ -9,7 +9,7 @@ spring:
 
   config:
     import:
-      - optional:file:.env.dev[.properties]
+      - optional:file:.env[.properties]
       - optional:classpath:securityAuthRequest.properties
 
   datasource:
