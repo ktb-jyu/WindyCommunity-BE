@@ -71,8 +71,8 @@ class SignupServiceTest {
         @DisplayName("성공: 유효한 토큰과 중복 없는 정보라면 회원가입이 완료되고 캐시가 삭제된다.")
         void signup_success() {
             // given
-            given(emailCache.get(EMAIL_TOKEN, String.class)).willReturn(EMAIL_TOKEN);
-            given(nicknameCache.get(NICKNAME_TOKEN, String.class)).willReturn(NICKNAME_TOKEN);
+            given(emailCache.get(EMAIL, String.class)).willReturn(EMAIL_TOKEN);
+            given(nicknameCache.get(NICKNAME, String.class)).willReturn(NICKNAME_TOKEN);
             given(passwordEncoder.encode(PASSWORD)).willReturn("encodedPassword");
 
             // when
@@ -88,7 +88,7 @@ class SignupServiceTest {
         @DisplayName("실패: 이메일 토큰이 캐시에 없거나 불일치하면 INVALID_EMAIL_TOKEN 예외를 던진다.")
         void signup_fail_invalid_email_token() {
             // given
-            given(emailCache.get(EMAIL_TOKEN, String.class)).willReturn(null); // 만료된 상황 가정
+            given(emailCache.get(EMAIL, String.class)).willReturn(null); // 만료된 상황 가정
 
             // when & then
             assertThatThrownBy(() -> userService.signup(signupRequest))
@@ -101,8 +101,8 @@ class SignupServiceTest {
         @DisplayName("실패: DB 정합성오류(DataIntegrityViolation) 발생 시, 이메일이 중복 상태라면 DUPLICATE_EMAIL 예외를 던진다.")
         void signup_fail_db_duplicate_email() {
             // given
-            given(emailCache.get(EMAIL_TOKEN, String.class)).willReturn(EMAIL_TOKEN);
-            given(nicknameCache.get(NICKNAME_TOKEN, String.class)).willReturn(NICKNAME_TOKEN);
+            given(emailCache.get(EMAIL, String.class)).willReturn(EMAIL_TOKEN);
+            given(nicknameCache.get(NICKNAME, String.class)).willReturn(NICKNAME_TOKEN);
             given(passwordEncoder.encode(PASSWORD)).willReturn("encodedPassword");
 
             // DB 저장 시 unique 제약 조건 위반 예외 강제 발생

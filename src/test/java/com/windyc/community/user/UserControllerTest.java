@@ -1,5 +1,6 @@
 package com.windyc.community.user;
 
+import com.windyc.community.auth.jwt.JwtAuthenticationFilter;
 import com.windyc.community.common.exception.BusinessException;
 import com.windyc.community.user.controller.UserController;
 import com.windyc.community.user.dto.AvailabilityResponse;
@@ -12,6 +13,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,7 +32,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(UserController.class)
+@WebMvcTest(controllers = UserController.class,
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.ASSIGNABLE_TYPE,
+                classes = JwtAuthenticationFilter.class
+        ))
 class UserControllerTest {
 
     @Autowired
@@ -39,6 +47,8 @@ class UserControllerTest {
 
     @MockitoBean
     private UserService userService; // 컨트롤러가 의존하는 서비스를 가짜 객체로 주입
+    @MockitoBean
+    private JpaMetamodelMappingContext jpaMetamodelMappingContext;
 
     private final String EMAIL = "test@example.com";
     private final String NICKNAME = "테스터";
